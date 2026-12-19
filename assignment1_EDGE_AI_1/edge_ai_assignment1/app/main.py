@@ -1,0 +1,117 @@
+"""
+app/main.py -- STARTER battery API. Look for TODO.
+
+    uvicorn app.main:app --host 0.0.0.0 --port 8000
+
+GET  /health          -> {"status": "ok", "team": 7, "params": 1281, "val_mae": 3.4}
+GET  /model_info      -> the per-layer table: params, bytes, MACs, and whether it fits the doorbell
+POST /predict         one reading  -> {"days_left": 52.1, "timings_ms": {...}}
+POST /predict_batch   {"rows": [reading, ...]} -> {"days_left": [...], "timings_ms": {...}}
+A reading that is out of range gets HTTP 422 with the reason, never a guess.
+"""
+import json
+import time
+
+import numpy as np
+import torch
+from fastapi import FastAPI
+from pydantic import BaseModel, Field
+
+from app.model import FEATURES, BatteryNet
+
+cfg = json.load(open("model/config.json"))
+net = BatteryNet(tuple(cfg["hidden"]))
+net.load_state_dict(torch.load("model/model.pt", weights_only=True))
+net.eval()
+torch.set_num_threads(1)
+MU, SD = np.array(cfg["mu"], np.float32), np.array(cfg["sd"], np.float32)
+N_PARAMS = sum(p.numel() for p in net.parameters())
+
+
+class Reading(BaseModel):
+    battery_v: float = Field(ge=2.5, le=4.5)
+    temp_c: float = Field(ge=-40, le=85)
+    rings_per_day: float = Field(ge=0, le=100)
+    wifi_rssi_dbm: float = Field(ge=-100, le=-20)
+    age_months: float = Field(ge=0, le=120)
+
+
+class Batch(BaseModel):
+    rows: list[Reading] = Field(min_length=1, max_length=10000)
+
+
+app = FastAPI(title="Doorbell battery API")
+ms = lambda t0: round((time.perf_counter() - t0) * 1000, 3)
+
+
+@app.get("/model_info")
+def model_info():
+    layers = []
+    total_params = total_bytes_f32 = total_bytes_int8 = total_macs = 0
+    linear_index = 0
+    for module in net.net:
+        if not isinstance(module, torch.nn.Linear):
+            continue
+        linear_index += 1
+        in_features = module.in_features
+        out_features = module.out_features
+        params = in_features * out_features + out_features
+        macs = in_features * out_features
+        bytes_f32 = params * 4
+        bytes_int8 = params
+        layers.append({
+            "name": f"linear{linear_index}",
+            "in": in_features,
+            "out": out_features,
+            "params": params,
+            "bytes_f32": bytes_f32,
+            "macs": macs,
+        })
+        total_params += params
+        total_bytes_f32 += bytes_f32
+        total_bytes_int8 += bytes_int8
+        total_macs += macs
+    sram_limit = 300 * 1024
+    return {
+        "layers": layers,
+        "total_params": total_params,
+        "total_bytes_f32": total_bytes_f32,
+        "total_bytes_int8": total_bytes_int8,
+        "total_macs": total_macs,
+        "fits_300kb_sram_f32": total_bytes_f32 <= sram_limit,
+        "fits_300kb_sram_int8": total_bytes_int8 <= sram_limit,
+    }
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok", "team": cfg["team"], "params": N_PARAMS, "val_mae": cfg["val_mae"]}
+
+
+def run(data: Reading | Batch):
+    t_all = time.perf_counter(); t = {"parse": 0.0}  # FastAPI parses the body before this helper runs.
+    rows = data.rows if isinstance(data, Batch) else [data]
+    t0 = time.perf_counter()
+    x = (np.array([[getattr(r, f) for f in FEATURES] for r in rows], np.float32) - MU) / SD
+    t["normalise"] = ms(t0)
+    t0 = time.perf_counter()
+    with torch.no_grad():
+        y = net(torch.from_numpy(x)).numpy()
+    t["inference"] = ms(t0)
+    t0 = time.perf_counter()
+    days = [round(float(v), 2) for v in np.maximum(y, 0)]
+    body = {"days_left": days if isinstance(data, Batch) else days[0]}
+    t["build"] = ms(t0)
+    t["server_total"] = ms(t_all)
+    body["timings_ms"] = t
+    return body
+
+
+@app.post("/predict")
+async def predict(data: Reading):
+    return run(data)
+
+
+@app.post("/predict_batch")
+async def predict_batch(data: Batch):
+    return run(data)

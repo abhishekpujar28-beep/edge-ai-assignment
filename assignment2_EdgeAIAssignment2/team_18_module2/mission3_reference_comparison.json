@@ -1,0 +1,38 @@
+[
+  {
+    "port": "COM7",
+    "payload_samples": 160000,
+    "reference_shape": [
+      499,
+      40
+    ],
+    "board_shape": [
+      16,
+      40
+    ],
+    "first_sample_alignment_valid": true,
+    "max_abs_db": 0.0006741017545550676,
+    "mean_abs_db": 8.412267018634845e-05,
+    "rmse_db": 0.00013290967093460126,
+    "within_0p05_db": true,
+    "reconstruction": "int8 q converted with q.astype(np.float32) / 127.0"
+  },
+  {
+    "port": "COM8",
+    "payload_samples": 160000,
+    "reference_shape": [
+      499,
+      40
+    ],
+    "board_shape": [
+      16,
+      40
+    ],
+    "first_sample_alignment_valid": true,
+    "max_abs_db": 0.0006741017545550676,
+    "mean_abs_db": 8.412267018634845e-05,
+    "rmse_db": 0.00013290967093460126,
+    "within_0p05_db": true,
+    "reconstruction": "int8 q converted with q.astype(np.float32) / 127.0"
+  }
+]

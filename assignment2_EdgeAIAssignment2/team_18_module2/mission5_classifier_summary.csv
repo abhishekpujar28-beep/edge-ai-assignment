@@ -1,0 +1,14 @@
+configuration,accuracy
+laptop_float32_16k_filtered,0.7708333333333334
+laptop_int8_s1_16k_filtered,0.7916666666666666
+laptop_int8_s05_16k_filtered,0.7291666666666666
+laptop_float32_8k_filtered,0.6458333333333334
+laptop_int8_s1_8k_filtered,0.6666666666666666
+laptop_float32_8k_unfiltered,0.6458333333333334
+laptop_int8_s1_8k_unfiltered,0.6458333333333334
+com7_board_16k_i8_s1,0.7916666666666666
+com8_board_16k_i8_s1,0.7916666666666666
+com8_board_int8_s05_16k,0.7291666666666666
+com8_board_int8_s1_8k_unfiltered,0.6458333333333334
+com7_board_int8_s05_16k_filtered,0.7291666666666666
+com7_board_int8_s1_8k_unfiltered,0.6458333333333334

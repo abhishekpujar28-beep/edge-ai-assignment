@@ -1,0 +1,41 @@
+{
+  "port": "COM7",
+  "info": {
+    "cpu_mhz": 240,
+    "heap_free": 288044,
+    "heap_largest": 233460,
+    "psram_size": 8388608,
+    "psram_free": 8350688,
+    "psram_largest": 8257524,
+    "flash_chip": 16777216,
+    "fs_total": 3014656,
+    "fs_used": 2318336,
+    "stored": 0,
+    "where": "none"
+  },
+  "clip_ids": [
+    0,
+    24,
+    48,
+    72,
+    96,
+    120,
+    1,
+    25,
+    49,
+    73
+  ],
+  "payload_bytes": 160000,
+  "payload_crc32": "0706f50c",
+  "expected_features": 499,
+  "actual_features": 16,
+  "lost_features": 483,
+  "compute_us": "[1867707 1862186 1861806 1861749 1861766 1857843 1855719 1855715 1855720\n 1855713 1855723 1855722 1855716 1855720 1855713 1855723]",
+  "lag_s": "[ 1.8911981  3.7350407  5.5785442  7.4220658  9.2655077 11.105241\n 12.942502  14.7800716 16.6173723 18.4548759 20.2927337 22.1296188\n 23.967523  25.8042755 27.6416975 29.4790847]",
+  "bad_crc_back": 0,
+  "board": {},
+  "elapsed_s": 30.06888179993257,
+  "feature_wire_bytes": 2896,
+  "feature_wire_bytes_per_audio_second": 289.6,
+  "features_file": "mission3_baseline_com7_features.npz"
+}
